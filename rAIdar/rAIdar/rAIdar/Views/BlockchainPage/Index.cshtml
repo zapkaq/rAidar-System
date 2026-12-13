@@ -464,6 +464,22 @@
 
             const data = await response.json();
 
+            if (response.status === 409 &&
+                data.code === "MEDIA_ALREADY_REGISTERED") {
+                if (data.hash) {
+                    hashValue.textContent = data.hash;
+                    hashResult.style.display = "block";
+                }
+
+                showResult("info", data.message);
+                appendDetail("File name", data.fileName);
+                appendDetail("SHA-256", data.hash);
+                appendDetail("Registration status", "Already registered");
+                appendDetail("Registered by", data.registeredBy);
+                appendDetail("Registered at", data.registeredAt);
+                return null;
+            }
+
             if (!response.ok || !data.success) {
                 throw new Error(
                     data.message || "The request could not be completed."
