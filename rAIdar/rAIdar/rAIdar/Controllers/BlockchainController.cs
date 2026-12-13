@@ -72,6 +72,27 @@ namespace rAIdar.Controllers
                     hash = _mediaHashService.ComputeSha256(stream);
                 }
 
+                // Check the existing on-chain record before submitting a transaction.
+                // The smart contract still enforces uniqueness if requests race.
+                var existingRecord = await _blockchainService.VerifyMediaAsync(hash);
+
+                if (existingRecord.Exists)
+                {
+                    return Conflict(new
+                    {
+                        success = false,
+                        code = "MEDIA_ALREADY_REGISTERED",
+                        registered = true,
+                        fileName = file.FileName,
+                        hash = hash,
+                        registeredBy = existingRecord.RegisteredBy,
+                        registeredAt = DateTimeOffset
+                            .FromUnixTimeSeconds((long)existingRecord.RegisteredAt)
+                            .UtcDateTime,
+                        message = "Media already registered. This fingerprint already exists on Ethereum."
+                    });
+                }
+
                 string transactionHash =
                     await _blockchainService.RegisterMediaAsync(hash);
 
